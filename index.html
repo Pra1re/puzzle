@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>মায়াপুরের গুপ্তধন - গাণিতিক রহস্য</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: #f0fdf4;
+            background-image: url('https://www.transparenttextures.com/patterns/aged-paper.png');
+        }
+        .puzzle-card {
+            display: none;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+        .puzzle-card.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom Scrollbar for Leaderboard */
+        .leaderboard-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .leaderboard-scroll::-webkit-scrollbar-thumb {
+            background-color: #166534;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="max-w-6xl mx-auto p-4 md:p-8 flex flex-col md:flex-row gap-8">
+        
+        <!-- Main Puzzle Area -->
+        <div class="w-full md:w-2/3">
+            <div class="bg-green-900 text-white rounded-xl p-6 mb-8 shadow-lg border-4 border-yellow-600">
+                <h1 class="text-3xl md:text-4xl font-bold text-center text-yellow-400 mb-2">হারিয়ে যাওয়া মায়াপুরের গুপ্তধন</h1>
+                <p class="text-center text-green-100">৭টি গাণিতিক ধাঁধার সমাধান করে খুঁজে বের করো আসল রহস্য!</p>
+            </div>
+
+            <div id="puzzles-container">
+                <!-- Puzzles will be injected here by JS -->
+            </div>
+
+            <!-- Final Success Message (Hidden initially) -->
+            <div id="success-message" class="hidden bg-yellow-100 border-l-8 border-yellow-600 p-6 rounded-lg shadow-md mt-6">
+                <h2 class="text-2xl font-bold text-yellow-800 mb-4">অভিনন্দন! তুমি গুপ্তধন খুঁজে পেয়েছ!</h2>
+                <p class="text-lg text-gray-700 mb-4">চামড়ার স্ক্রলে লেখা সাংকেতিক বার্তাটি ছিল: <br>
+                <strong class="text-xl tracking-widest text-red-600">"SXUH PDWKHPDWLFV LV WKH SRHWUB RI ORJLFDO LGHDV - DOEHUW HLQVWHLQ"</strong></p>
+                <p class="text-lg text-gray-700">তোমার পাওয়া চূড়ান্ত মাস্টার-পিন (<span id="final-pin" class="font-bold"></span>) দিয়ে প্রতিটি বর্ণ পেছনের দিকে শিফট করলে আসল বার্তাটি দাঁড়ায়:</p>
+                <div class="mt-4 bg-white p-4 rounded border-2 border-dashed border-gray-400 text-center">
+                    <h3 class="text-xl font-bold text-green-800">"PURE MATHEMATICS IS THE POETRY OF LOGICAL IDEAS"</h3>
+                    <p class="text-md text-gray-600 font-semibold">- ALBERT EINSTEIN</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Sidebar -->
+        <div class="w-full md:w-1/3">
+            <div class="bg-white rounded-xl shadow-lg border-t-8 border-green-800 overflow-hidden sticky top-8">
+                <div class="bg-green-800 text-white p-4 text-center">
+                    <h2 class="text-2xl font-bold flex items-center justify-center gap-2">
+                        <span>🏆</span> লিডারবোর্ড
+                    </h2>
+                </div>
+                <div class="p-4 leaderboard-scroll max-h-[400px] overflow-y-auto">
+                    <ul id="leaderboard-list" class="space-y-3">
+                        <!-- Leaderboard items go here -->
+                    </ul>
+                    <p id="empty-leaderboard" class="text-center text-gray-500 italic hidden">এখনো কেউ পয়েন্ট পায়নি। তুমিই প্রথম হও!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Name Input Modal -->
+    <div id="name-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-sm w-full transform transition-all text-center">
+            <div class="text-5xl mb-4">🎉</div>
+            <h3 class="text-2xl font-bold text-green-700 mb-2">সঠিক উত্তর!</h3>
+            <p class="text-gray-600 mb-6">তুমি <span class="font-bold text-green-600">১০ পয়েন্ট</span> অর্জন করেছ। লিডারবোর্ডে যুক্ত হতে তোমার নাম লেখো:</p>
+            <input type="text" id="player-name" class="w-full px-4 py-2 border-2 border-green-300 rounded focus:outline-none focus:border-green-600 mb-4 text-center font-semibold text-lg" placeholder="তোমার নাম...">
+            <button onclick="submitName()" class="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-2 px-4 rounded transition-colors">পয়েন্ট সংগ্রহ করো</button>
+        </div>
+    </div>
+
+    <script>
+        // Puzzle Data
+        const puzzles = [
+            {
+                title: "ধাঁধা ১: জঙ্গলের প্রবেশদ্বার",
+                story: "মায়াপুরের জঙ্গলে ঢোকার মুখে তুমি একটি পুরোনো সাইনবোর্ড দেখলে। সাইনবোর্ডে লেখা: 'মায়াপুরে স্বাগতম! মূল মন্দিরে পৌঁছাতে ৩টি জাদুর পাহাড় ডিঙাতে হবে। প্রতিটি পাহাড়ে ৫টি করে গোপন গুহা আছে।' সামনে এগোতে হলে তোমাকে বলতে হবে, জঙ্গলে মোট কয়টি গোপন গুহা আছে?",
+                answer: "15"
+            },
+            {
+                title: "ধাঁধা ২: পাহারাদার বানর",
+                story: "গুহাগুলো পার হওয়ার পর তুমি একটি কাঠের ব্রিজের সামনে এলে। ব্রিজের পাহারাদার একটি বিশাল বানর। সে বলল, 'আমার কাছে কিছু কলা আছে। আমি যদি প্রতিদিন ২টি করে কলা খাই, তবে ঠিক এক সপ্তাহে আমার সব কলা শেষ হয়ে যায়। বলতো আমার কাছে কয়টি কলা আছে?'",
+                answer: "14"
+            },
+            {
+                title: "ধাঁধা ৩: পাথরের দরজা (প্রথম চাবি - K1)",
+                story: "বানরকে কলা দিয়ে তুমি মূল পাথরের দরজায় এলে। দরজার দুপাশে ৫ জন পাহারাদারের মূর্তি। প্রত্যেকের হাতে ৪টি বর্শা, পায়ে ৬টি ঘুঙুর। পবিত্র চাবি (K1) ৫০ থেকে ১০০ এর মধ্যে একটি সংখ্যা। এই সংখ্যার মোহর পাহারাদারদের সমানভাবে ভাগ করে দেওয়া যায় (কেউ বাদ যায় না)। কিন্তু মোহরগুলোকে বর্শা বা ঘুঙুরের সংখ্যা দিয়ে ভাগ করতে গেলে প্রতিবার ঠিক ১টি মোহর অবশিষ্ট থাকে! সংখ্যাটি কত?",
+                answer: "85"
+            },
+            {
+                title: "ধাঁধা ৪: ষড়ভুজাকার ঘর (দ্বিতীয় চাবি - K2)",
+                story: "দরজা খুলে তুমি একটি বিশাল ঘরে এলে। বেদির চারপাশে ২৬টি তামা ও ১৮টি পিতলের প্রদীপ রাখা। তোমার পাওয়া প্রথম চাবিটি (৮৫) দুটি মৌলিক সংখ্যার গুণফল। ছোট মৌলিক সংখ্যাটি বের করো। এবার তামা ও পিতলের প্রদীপের সংখ্যার পার্থক্য বের করো। ছোট মৌলিক সংখ্যা ও প্রদীপের পার্থক্য একসাথে যোগ করলে কত হয়?",
+                answer: "13"
+            },
+            {
+                title: "ধাঁধা ৫: পদ্মপুকুর (তৃতীয় চাবি - K3)",
+                story: "তুমি একটি উঠানে এলে। সেখানে একটি ডিজিটাল লকের নিচে লেখা: ২, ৫, ১১, ২৩, ৪৭, ? প্রথমে এই জাদুকরী ধারার প্রশ্নবোধক চিহ্নের সংখ্যাটি খুঁজে বের করো। এরপর সেই অজানা সংখ্যাটির সাথে তোমার দ্বিতীয় চাবিটি (১৩) যোগ করো। যোগফল কত?",
+                answer: "108"
+            },
+            {
+                title: "ধাঁধা ৬: ড্রাগনের বারান্দা (চতুর্থ চাবি - K4)",
+                story: "তুমি একটি দীর্ঘ বারান্দায় পৌঁছালে। বারান্দার ছাদ ধরে রেখেছে ৪টি স্তম্ভ। প্রতিটি স্তম্ভের গায়ে ৩টি করে ড্রাগনের মূর্তি খোদাই করা। তোমার তৃতীয় চাবিটিকে (১০৮) এই বারান্দার মোট ড্রাগনের মাঝে একদম সমানভাবে ভাগ করে দাও! প্রত্যেকে কয়টি করে পাবে?",
+                answer: "9"
+            },
+            {
+                title: "ধাঁধা ৭: স্বর্ণের সিন্দুক (মাস্টার পিন - K5)",
+                story: "অবশেষে তুমি স্বর্ণের সিন্দুকের সামনে! এই সিন্দুক খোলার চূড়ান্ত মাস্টার-পিন হলো এমন একটি জাদুকরী সংখ্যা, যার সমান সংখ্যক পাথর দিয়ে একটি নিখুঁত বর্গাকার ছক (Square grid) বানালে, মোট পাথরের সংখ্যা হবে ঠিক তোমার চতুর্থ চাবির (৯) সমান! মাস্টার-পিন সংখ্যাটি কত?",
+                answer: "3"
+            }
+        ];
+
+        let currentLevel = 0;
+        let pendingPoints = 10;
+
+        // Initialize Puzzles
+        function renderPuzzles() {
+            const container = document.getElementById('puzzles-container');
+            puzzles.forEach((puzzle, index) => {
+                const isFirst = index === 0;
+                const card = document.createElement('div');
+                card.className = `puzzle-card bg-white rounded-lg shadow-md p-6 border-l-4 border-green-700 mb-6 ${isFirst ? 'active' : ''}`;
+                card.id = `puzzle-${index}`;
+
+                card.innerHTML = `
+                    <h3 class="text-xl font-bold text-green-800 mb-3">${puzzle.title}</h3>
+                    <p class="text-gray-700 mb-5 leading-relaxed text-lg">${puzzle.story}</p>
+                    <div class="flex gap-3" id="input-area-${index}">
+                        <input type="number" id="answer-${index}" class="flex-1 px-4 py-2 border-2 border-gray-300 rounded focus:outline-none focus:border-green-600 font-bold" placeholder="তোমার উত্তর লেখো...">
+                        <button onclick="checkAnswer(${index})" class="bg-green-700 hover:bg-green-800 text-white px-6 py-2 rounded font-bold transition-colors">যাচাই করো</button>
+                    </div>
+                    <p id="error-${index}" class="text-red-500 font-semibold mt-2 hidden">উহুঁ! উত্তরটি সঠিক নয়। আবার চেষ্টা করো!</p>
+                    <p id="success-txt-${index}" class="text-green-600 font-bold mt-2 hidden">✓ সঠিক উত্তর!</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Check Answer
+        function checkAnswer(index) {
+            const userInput = document.getElementById(`answer-${index}`).value.trim();
+            const errorText = document.getElementById(`error-${index}`);
+            
+            if (userInput === puzzles[index].answer) {
+                errorText.classList.add('hidden');
+                // Hide input, show success text
+                document.getElementById(`input-area-${index}`).style.display = 'none';
+                document.getElementById(`success-txt-${index}`).classList.remove('hidden');
+                
+                // Show Name Modal for Leaderboard
+                document.getElementById('name-modal').classList.remove('hidden');
+                document.getElementById('player-name').focus();
+            } else {
+                errorText.classList.remove('hidden');
+            }
+        }
+
+        // Submit Name & Update Leaderboard
+        function submitName() {
+            const nameInput = document.getElementById('player-name').value.trim();
+            if (!nameInput) {
+                alert("দয়া করে তোমার নাম লেখো!");
+                return;
+            }
+
+            // Save to LocalStorage
+            let leaderboard = JSON.parse(localStorage.getItem('mayapurLeaderboard')) || {};
+            if (leaderboard[nameInput]) {
+                leaderboard[nameInput] += pendingPoints;
+            } else {
+                leaderboard[nameInput] = pendingPoints;
+            }
+            localStorage.setItem('mayapurLeaderboard', JSON.stringify(leaderboard));
+
+            // Hide Modal & Clear Input
+            document.getElementById('name-modal').classList.add('hidden');
+            document.getElementById('player-name').value = '';
+
+            updateLeaderboardUI();
+            unlockNextLevel();
+        }
+
+        // Unlock next puzzle
+        function unlockNextLevel() {
+            currentLevel++;
+            if (currentLevel < puzzles.length) {
+                document.getElementById(`puzzle-${currentLevel}`).classList.add('active');
+                // Scroll to the new puzzle smoothly
+                setTimeout(() => {
+                    document.getElementById(`puzzle-${currentLevel}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            } else {
+                // Game Completed
+                document.getElementById('success-message').classList.remove('hidden');
+                document.getElementById('final-pin').innerText = puzzles[puzzles.length - 1].answer;
+                setTimeout(() => {
+                    document.getElementById('success-message').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            }
+        }
+
+        // Update Leaderboard UI
+        function updateLeaderboardUI() {
+            const list = document.getElementById('leaderboard-list');
+            const emptyTxt = document.getElementById('empty-leaderboard');
+            let leaderboard = JSON.parse(localStorage.getItem('mayapurLeaderboard')) || {};
+            
+            list.innerHTML = '';
+            
+            // Sort by points descending
+            const sortedPlayers = Object.entries(leaderboard).sort((a, b) => b[1] - a[1]);
+
+            if (sortedPlayers.length === 0) {
+                emptyTxt.classList.remove('hidden');
+            } else {
+                emptyTxt.classList.add('hidden');
+                sortedPlayers.forEach(([name, points], index) => {
+                    const li = document.createElement('li');
+                    li.className = "flex justify-between items-center bg-green-50 p-3 rounded border border-green-200";
+                    
+                    let medal = `<span class="text-gray-500 font-bold w-6">${index + 1}.</span>`;
+                    if (index === 0) medal = `<span class="text-yellow-500 text-xl w-6">🥇</span>`;
+                    else if (index === 1) medal = `<span class="text-gray-400 text-xl w-6">🥈</span>`;
+                    else if (index === 2) medal = `<span class="text-yellow-700 text-xl w-6">🥉</span>`;
+
+                    li.innerHTML = `
+                        <div class="flex items-center gap-2 font-semibold text-gray-800">
+                            ${medal} <span class="truncate max-w-[120px] md:max-w-[150px]">${name}</span>
+                        </div>
+                        <div class="bg-green-700 text-white px-3 py-1 rounded-full text-sm font-bold shadow-inner">
+                            ${points} pt
+                        </div>
+                    `;
+                    list.appendChild(li);
+                });
+            }
+        }
+
+        // Initial Calls
+        renderPuzzles();
+        updateLeaderboardUI();
+        
+        // Enter key support for modal
+        document.getElementById('player-name').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                submitName();
+            }
+        });
+    </script>
+</body>
+</html>
